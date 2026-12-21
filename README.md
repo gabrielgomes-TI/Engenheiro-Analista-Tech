@@ -7,11 +7,13 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL_Avançado-CC2927?style=for-the-badge&logo=databricks&logoColor=white)
-![Power BI](https://img.shields.io/badge/Power_BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
+![Looker Studio](https://img.shields.io/badge/Looker_Studio-4285F4?style=for-the-badge&logo=looker&logoColor=white)
 ![Termux](https://img.shields.io/badge/Termux-000000?style=for-the-badge&logo=termux&logoColor=white)
 ![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
 
-<img src="https://skillicons.dev/icons?i=postgres,python,powerbi,git,github,linux&perline=6" alt="Tecnologias" />
+<img src="https://skillicons.dev/icons?i=postgres,python,git,github,linux&perline=5" alt="Tecnologias" />
+
+[![Abrir dashboard](https://img.shields.io/badge/📊_Abrir_dashboard-Looker_Studio-4285F4?style=for-the-badge)](https://datastudio.google.com/reporting/b3bb7682-2aea-4b9d-8d20-e6b835d5289b)
 
 </div>
 
@@ -19,7 +21,7 @@
 
 ## 📌 Sobre o projeto
 
-Neste projeto eu construí um **banco de dados de crédito do zero** e analisei a **inadimplência por faixa de renda** usando SQL avançado.
+Neste projeto eu construí um **banco de dados de crédito do zero**, analisei a **inadimplência por faixa de renda** com SQL avançado e publiquei um **dashboard online**.
 
 Tudo foi feito pelo **celular**: o PostgreSQL roda no **Termux**, e os dados fictícios foram gerados com **Python (Faker)** no **Pydroid**.
 
@@ -34,7 +36,7 @@ Tudo foi feito pelo **celular**: o PostgreSQL roda no **Termux**, e os dados fic
 | 🐘 **PostgreSQL** | Banco de dados relacional (rodando no Termux) |
 | 🐍 **Python + Faker** | Geração de 500 clientes, 538 contratos e 4.234 parcelas fictícias |
 | 🧠 **SQL avançado** | CTE, VIEW, Window Functions, FILTER, CASE, índices |
-| 📊 **Power BI** | Dashboard dos indicadores (próxima etapa) |
+| 📊 **Looker Studio** | Dashboard online com os indicadores |
 | 📱 **Termux / Pydroid** | Ambiente de desenvolvimento no celular |
 | 🐙 **Git / GitHub** | Versionamento e portfólio |
 
@@ -69,6 +71,35 @@ clientes (1) ───< contratos (N) ───< parcelas (N)
 
 ---
 
+## 📊 Dashboard (Looker Studio)
+
+Dashboard interativo com a inadimplência por faixa de renda, alimentado pelos dados exportados do PostgreSQL.
+
+[![Abrir dashboard](https://img.shields.io/badge/Abrir_dashboard-Looker_Studio-4285F4?style=for-the-badge&logo=looker&logoColor=white)](https://datastudio.google.com/reporting/b3bb7682-2aea-4b9d-8d20-e6b835d5289b)
+
+**Como foi construído:** PostgreSQL → `\copy` para CSV → upload no Looker Studio, com campos calculados (`inadimplentes` e `pct_inadimplencia`) usando `CASE WHEN dias_atraso > 30`.
+
+**Exportação dos dados (psql):**
+
+```sql
+\copy (
+  SELECT c.id_cliente, c.cidade, c.renda_mensal,
+    CASE
+      WHEN c.renda_mensal < 2000 THEN '1. Até 2 mil'
+      WHEN c.renda_mensal < 5000 THEN '2. 2 a 5 mil'
+      WHEN c.renda_mensal < 10000 THEN '3. 5 a 10 mil'
+      ELSE '4. Acima de 10 mil'
+    END AS faixa_renda,
+    ct.id_contrato, p.numero, p.valor, p.vencimento, p.dias_atraso,
+    (p.dias_atraso > 30) AS inadimplente
+  FROM clientes c
+  JOIN contratos ct ON ct.id_cliente = c.id_cliente
+  JOIN parcelas p ON p.id_contrato = ct.id_contrato
+) TO 'parcelas_dashboard.csv' CSV HEADER
+```
+
+---
+
 ## 🔭 VIEW: o que é e por que usei
 
 Uma **VIEW** é uma **consulta salva com um nome**. Ela **não guarda dados**: guarda apenas o `SELECT`. Toda vez que alguém consulta a view, o banco executa a consulta de novo e devolve os dados atualizados.
@@ -77,7 +108,7 @@ Uma **VIEW** é uma **consulta salva com um nome**. Ela **não guarda dados**: g
 
 - ✅ **Evita repetir código grande:** em vez de colar 20 linhas, basta um `SELECT * FROM vw_...`
 - ✅ **Centraliza a regra de negócio:** se o critério de inadimplência mudar (de 30 para 60 dias), altero em **um lugar só**
-- ✅ **Facilita o dashboard:** o Power BI lê a view como se fosse uma tabela
+- ✅ **Facilita o dashboard:** a ferramenta de BI lê a view como se fosse uma tabela
 - ✅ **Organiza o banco:** esconde a complexidade dos JOINs
 
 ### A view deste projeto
@@ -235,12 +266,6 @@ SELECT * FROM vw_inadimplencia_renda;
 
 ---
 
-## 📊 Dashboard (Power BI)
-
-> 🚧 **Próxima etapa:** conectar o Power BI à view `vw_inadimplencia_renda` e montar um dashboard com a inadimplência por faixa de renda e por cidade.
-
----
-
 ## ▶️ Como reproduzir
 
 1. Instale o PostgreSQL no Termux e crie o banco: `CREATE DATABASE projeto_dados;`
@@ -248,6 +273,7 @@ SELECT * FROM vw_inadimplencia_renda;
 3. Rode `gera_clientes.py` e `gera_contratos.py` para popular o banco
 4. Execute o SQL da view e as consultas da pasta `consultas/`
 5. Teste: `SELECT * FROM vw_inadimplencia_renda;`
+6. Exporte o CSV com o comando `\copy` da seção do dashboard e suba no Looker Studio
 
 ---
 
@@ -257,6 +283,7 @@ SELECT * FROM vw_inadimplencia_renda;
 - Gerar dados fictícios realistas com Python
 - Escrever consultas com CTE, CASE, FILTER e VIEW
 - Entender Window Functions, índices e performance
+- Fazer um ETL manual: PostgreSQL → CSV → dashboard no Looker Studio
 - Construir um projeto completo de dados usando só um celular
 
 ---
@@ -264,5 +291,5 @@ SELECT * FROM vw_inadimplencia_renda;
 ## 👨‍💻 Autor
 
 **Gabriel Gomes da Silva**
-Estudante de Gestão da Tecnologia da Informação, com foco em análise e engenharia de dados
-LinkedIn: https://www.linkedin.com/in/gabriel-gomes-da-silva-442b41400
+Estudante de Gestão da Tecnologia da informação de análise e engenharia de dados 
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/gabriel-gomes-da-silva-442b41400)
